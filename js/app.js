@@ -15,6 +15,8 @@
       cdMinutes: document.getElementById('cd-minutes'),
       cdSeconds: document.getElementById('cd-seconds'),
       btnToggleDanmaku: document.getElementById('btn-toggle-danmaku'),
+      btnFullscreen: document.getElementById('btn-fullscreen'),
+      btnExitFullscreen: document.getElementById('btn-exit-fullscreen'),
       btnPreviewMidnight: document.getElementById('btn-preview-midnight'),
       danmakuLayer: document.getElementById('danmaku-layer'),
       danmakuForm: document.getElementById('danmaku-form'),
@@ -104,6 +106,72 @@
         timeService.exitPreview();
       } else {
         timeService.startPreview(5);
+      }
+    });
+
+    // 拍照全屏模式（跨年拍照发朋友圈专用）
+    let isPhotoMode = false;
+
+    function setPhotoMode(active, syncNative) {
+      const next = Boolean(active);
+      isPhotoMode = next;
+      document.body.classList.toggle('is-photo-mode', next);
+      if (els.btnExitFullscreen) {
+        els.btnExitFullscreen.classList.toggle('is-hidden', !next);
+      }
+
+      if (!syncNative) return;
+      if (next) {
+        const root = document.documentElement;
+        const req = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (typeof req === 'function') {
+          try {
+            const p = req.call(root);
+            if (p && typeof p.catch === 'function') p.catch(function () {});
+          } catch (err) {
+            // 微信内置浏览器或 iOS Safari 不支持原生 Fullscreen 时保留纯视觉全屏态
+          }
+        }
+      } else {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) {
+          const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+          if (typeof exitFn === 'function') {
+            try {
+              const p = exitFn.call(document);
+              if (p && typeof p.catch === 'function') p.catch(function () {});
+            } catch (err) {
+              // 静默忽略退出异常
+            }
+          }
+        }
+      }
+    }
+
+    if (els.btnFullscreen) {
+      els.btnFullscreen.addEventListener('click', function () {
+        setPhotoMode(true, true);
+      });
+    }
+
+    if (els.btnExitFullscreen) {
+      els.btnExitFullscreen.addEventListener('click', function () {
+        setPhotoMode(false, true);
+      });
+    }
+
+    function handleFullscreenChange() {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!fsEl && isPhotoMode) {
+        setPhotoMode(false, false);
+      }
+    }
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && isPhotoMode) {
+        setPhotoMode(false, true);
       }
     });
 
