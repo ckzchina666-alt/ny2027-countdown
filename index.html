@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07080D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>2027 · 跨年倒计时</title>
+  <link rel="stylesheet" href="styles/main.css" />
+  <script defer src="js/time.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/danmaku.js"></script>
+  <script defer src="js/fireworks.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <!-- 柔和呼吸光晕层 -->
+  <div class="ambient-glow" aria-hidden="true">
+    <div class="glow-orb glow-orb--gold"></div>
+    <div class="glow-orb glow-orb--silver"></div>
+  </div>
+
+  <!-- 星尘、雪花与烟花画布层 -->
+  <canvas id="sky-canvas" class="sky-canvas" aria-hidden="true"></canvas>
+
+  <!-- 弹幕滚动层 -->
+  <div id="danmaku-layer" class="danmaku-layer" aria-live="polite" aria-label="新年弹幕墙"></div>
+
+  <!-- 前景内容层 -->
+  <main class="stage">
+    <header class="top-bar">
+      <div class="brand-badge">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>2027 · NEW YEAR</span>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-toggle-danmaku" class="glass-pill" type="button" aria-pressed="true">
+          隐藏弹幕
+        </button>
+        <button id="btn-preview-midnight" class="glass-pill glass-pill--accent" type="button">
+          预览零点
+        </button>
+      </div>
+    </header>
+
+    <section class="hero" aria-label="跨年倒计时主视觉">
+      <div class="meta-row">
+        <span id="status-badge" class="status-badge">北京时间 · UTC+8</span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <time id="beijing-clock" class="beijing-clock">--:--:--</time>
+      </div>
+
+      <div id="countdown-view" class="countdown-view">
+        <p class="countdown-eyebrow">距离 2027 年零点还有</p>
+        <div id="countdown-grid" class="countdown-grid">
+          <div class="time-unit">
+            <span id="cd-days" class="time-value">00</span>
+            <span class="time-label">天</span>
+          </div>
+          <span class="time-colon" aria-hidden="true">:</span>
+          <div class="time-unit">
+            <span id="cd-hours" class="time-value">00</span>
+            <span class="time-label">时</span>
+          </div>
+          <span class="time-colon" aria-hidden="true">:</span>
+          <div class="time-unit">
+            <span id="cd-minutes" class="time-value">00</span>
+            <span class="time-label">分</span>
+          </div>
+          <span class="time-colon" aria-hidden="true">:</span>
+          <div class="time-unit">
+            <span id="cd-seconds" class="time-value">00</span>
+            <span class="time-label">秒</span>
+          </div>
+        </div>
+        <p class="countdown-sub">点击夜空任意位置，可提前点亮一朵烟花</p>
+      </div>
+
+      <div id="celebration-view" class="celebration-view is-hidden" aria-hidden="true">
+        <div class="celebration-year">2027</div>
+        <h1 class="celebration-title">新年快乐</h1>
+        <p class="celebration-subtitle">星雪落满旧岁，万事皆启新章</p>
+        <p class="celebration-hint">轻触夜空任意位置，继续绽放属于你的烟花</p>
+      </div>
+    </section>
+
+    <footer class="wish-dock">
+      <div class="quick-wishes" role="group" aria-label="快捷新年祝福">
+        <button class="wish-chip" type="button" data-wish="2027 元旦快乐 ✨">2027 元旦快乐 ✨</button>
+        <button class="wish-chip" type="button" data-wish="愿新年胜旧年">愿新年胜旧年</button>
+        <button class="wish-chip" type="button" data-wish="平安喜乐，万事顺意">平安喜乐，万事顺意</button>
+        <button class="wish-chip" type="button" data-wish="2027 暴富暴美">2027 暴富暴美</button>
+        <button class="wish-chip" type="button" data-wish="岁岁常欢愉">岁岁常欢愉</button>
+      </div>
+
+      <form id="danmaku-form" class="wish-form" autocomplete="off">
+        <div class="wish-input-wrap">
+          <input
+            id="danmaku-input"
+            class="wish-input"
+            type="text"
+            maxlength="36"
+            placeholder="写下你的 2027 新年愿望，发一条弹幕…"
+            aria-label="输入新年愿望弹幕"
+          />
+          <button id="btn-send" class="send-btn" type="submit">发送</button>
+        </div>
+        <p id="form-hint" class="form-hint" aria-live="polite">弹幕最多 36 字 · 仅保存于当前设备</p>
+      </form>
+    </footer>
+  </main>
+</body>
+</html>
