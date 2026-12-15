@@ -4,7 +4,8 @@
   const NY = (global.NY2027 = global.NY2027 || {});
   const STORAGE_KEY = 'ny2027_danmaku_v1';
   const MAX_CUSTOM_ITEMS = 120;
-  const POLL_INTERVAL_MS = 4500;
+  const POLL_INTERVAL_MS = 8000;
+  const POLL_JITTER_MS = 2500;
 
   const PRESET_WISHES = [
     '愿 2027 的每一场相遇都恰逢其时',
@@ -101,7 +102,7 @@
       }
 
       try {
-        const res = await global.fetch('/api/danmaku', { cache: 'no-store' });
+        const res = await global.fetch('/api/danmaku');
         if (!res.ok) {
           onModeChange('local');
           return 'local';
@@ -144,25 +145,30 @@
 
     _startPolling() {
       this._stopPolling();
-      this.pollTimer = global.setInterval(() => {
-        if (this.mode === 'cloud' && !document.hidden) {
-          this._pollUpdates();
-        }
-      }, POLL_INTERVAL_MS);
+      const scheduleNext = () => {
+        const delay = POLL_INTERVAL_MS + Math.floor(Math.random() * POLL_JITTER_MS);
+        this.pollTimer = global.setTimeout(async () => {
+          if (this.mode === 'cloud' && !document.hidden) {
+            await this._pollUpdates();
+          }
+          if (this.mode === 'cloud') {
+            scheduleNext();
+          }
+        }, delay);
+      };
+      scheduleNext();
     }
 
     _stopPolling() {
       if (this.pollTimer !== null) {
-        global.clearInterval(this.pollTimer);
+        global.clearTimeout(this.pollTimer);
         this.pollTimer = null;
       }
     }
 
     async _pollUpdates() {
       try {
-        const res = await global.fetch('/api/danmaku?sinceId=' + this.lastId, {
-          cache: 'no-store'
-        });
+        const res = await global.fetch('/api/danmaku');
         if (!res.ok) return;
         const data = await res.json();
         if (!data || !data.ok || !Array.isArray(data.items) || data.items.length === 0) {

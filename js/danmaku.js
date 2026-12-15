@@ -4,7 +4,7 @@
   const NY = (global.NY2027 = global.NY2027 || {});
 
   const MAX_LENGTH = 36;
-  const COOLDOWN_MS = 3000;
+  const COOLDOWN_MS = 5000;
   const BLOCKED_WORDS = ['傻逼', '操你', '妈逼', '草泥马', '滚蛋'];
 
   class DanmakuEngine {

@@ -1,16 +1,17 @@
 const MAX_LENGTH = 36;
-const COOLDOWN_MS = 3000;
-const HOURLY_LIMIT = 40;
+const COOLDOWN_MS = 5000;
+const HOURLY_LIMIT = 30;
 const BLOCKED_WORDS = ['傻逼', '操你', '妈逼', '草泥马', '滚蛋'];
+const EDGE_CACHE_URL = 'https://ny2027-cache.internal/api/danmaku/latest';
 
 let tableEnsured = false;
 
-function jsonResponse(payload, status = 200) {
+function jsonResponse(payload, status = 200, cacheControl = 'no-store') {
   return new Response(JSON.stringify(payload), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store'
+      'Cache-Control': cacheControl
     }
   });
 }
@@ -55,16 +56,30 @@ function containsBlockedWord(text) {
   return BLOCKED_WORDS.some((w) => lower.includes(w));
 }
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet(context) {
+  const { request, env, waitUntil } = context || {};
   if (!env || !env.DB) {
     return jsonResponse({ ok: false, error: 'DB_NOT_BOUND' }, 503);
   }
 
   try {
-    await ensureTable(env.DB);
     const url = new URL(request.url);
     const sinceIdRaw = Number(url.searchParams.get('sinceId') || '0');
     const sinceId = Number.isFinite(sinceIdRaw) && sinceIdRaw > 0 ? Math.floor(sinceIdRaw) : 0;
+
+    // 常规公共拉取走 Cloudflare 边缘缓存（s-maxage=5），大幅削减高并发 D1 读取压力
+    const edgeCache =
+      sinceId === 0 && typeof caches !== 'undefined' && caches.default ? caches.default : null;
+    const cacheKey = edgeCache ? new Request(EDGE_CACHE_URL, { method: 'GET' }) : null;
+
+    if (edgeCache && cacheKey) {
+      const cached = await edgeCache.match(cacheKey);
+      if (cached) {
+        return cached;
+      }
+    }
+
+    await ensureTable(env.DB);
 
     let rows = [];
     if (sinceId > 0) {
@@ -74,18 +89,42 @@ export async function onRequestGet({ request, env }) {
         .bind(sinceId)
         .all();
       rows = (res && res.results) || [];
-    } else {
-      const res = await env.DB.prepare(
-        'SELECT id, text, created_at AS createdAt FROM danmaku ORDER BY id DESC LIMIT 60'
-      ).all();
-      rows = ((res && res.results) || []).slice().reverse();
+      return jsonResponse(
+        {
+          ok: true,
+          items: rows,
+          serverNow: Date.now()
+        },
+        200,
+        'no-store'
+      );
     }
 
-    return jsonResponse({
-      ok: true,
-      items: rows,
-      serverNow: Date.now()
-    });
+    const res = await env.DB.prepare(
+      'SELECT id, text, created_at AS createdAt FROM danmaku ORDER BY id DESC LIMIT 60'
+    ).all();
+    rows = ((res && res.results) || []).slice().reverse();
+
+    const response = jsonResponse(
+      {
+        ok: true,
+        items: rows,
+        serverNow: Date.now()
+      },
+      200,
+      'public, max-age=3, s-maxage=5'
+    );
+
+    if (edgeCache && cacheKey) {
+      const putPromise = edgeCache.put(cacheKey, response.clone()).catch(() => {});
+      if (typeof waitUntil === 'function') {
+        waitUntil(putPromise);
+      } else {
+        await putPromise;
+      }
+    }
+
+    return response;
   } catch (err) {
     return jsonResponse({ ok: false, error: 'INTERNAL_ERROR' }, 500);
   }
