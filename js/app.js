@@ -2,6 +2,16 @@
   'use strict';
 
   const NY = (global.NY2027 = global.NY2027 || {});
+  const FONT_STORAGE_KEY = 'ny2027_font_style_v1';
+  const DEFAULT_FONT_STYLE = 'art-deco';
+  const ALLOWED_FONT_STYLES = [
+    'art-deco',
+    'neon-lines',
+    'shadow-3d',
+    'cyber-glow',
+    'retro-pixel',
+    'minimal-sans'
+  ];
 
   function initApp() {
     const els = {
@@ -14,6 +24,9 @@
       cdHours: document.getElementById('cd-hours'),
       cdMinutes: document.getElementById('cd-minutes'),
       cdSeconds: document.getElementById('cd-seconds'),
+      btnFontPicker: document.getElementById('btn-font-picker'),
+      fontPickerPanel: document.getElementById('font-picker-panel'),
+      fontOptions: document.querySelectorAll('.font-option'),
       btnToggleDanmaku: document.getElementById('btn-toggle-danmaku'),
       btnFullscreen: document.getElementById('btn-fullscreen'),
       btnExitFullscreen: document.getElementById('btn-exit-fullscreen'),
@@ -21,6 +34,7 @@
       danmakuLayer: document.getElementById('danmaku-layer'),
       danmakuForm: document.getElementById('danmaku-form'),
       danmakuInput: document.getElementById('danmaku-input'),
+      danmakuHp: document.getElementById('danmaku-hp'),
       btnSend: document.getElementById('btn-send'),
       formHint: document.getElementById('form-hint'),
       skyCanvas: document.getElementById('sky-canvas'),
@@ -34,6 +48,71 @@
     let hintTimer = null;
     let defaultHint = '弹幕最多 36 字 · 仅保存于当前设备';
     let isSubmitting = false;
+    let isEmbedded = false;
+
+    try {
+      isEmbedded = global.top !== global.self;
+    } catch (err) {
+      isEmbedded = true;
+    }
+
+    // 倒计时艺术字切换与本地记忆
+    function loadSavedFont() {
+      try {
+        const saved = global.localStorage.getItem(FONT_STORAGE_KEY);
+        if (saved && ALLOWED_FONT_STYLES.indexOf(saved) !== -1) {
+          return saved;
+        }
+      } catch (err) {
+        // 隐私模式静默回退默认字体
+      }
+      return DEFAULT_FONT_STYLE;
+    }
+
+    function applyCountdownFont(fontId, persist) {
+      const target =
+        ALLOWED_FONT_STYLES.indexOf(fontId) !== -1 ? fontId : DEFAULT_FONT_STYLE;
+      document.body.dataset.countdownFont = target;
+
+      els.fontOptions.forEach(function (opt) {
+        const active = opt.getAttribute('data-font') === target;
+        opt.classList.toggle('is-selected', active);
+        opt.setAttribute('aria-checked', String(active));
+      });
+
+      if (persist) {
+        try {
+          global.localStorage.setItem(FONT_STORAGE_KEY, target);
+        } catch (err) {
+          // 静默忽略存储异常
+        }
+      }
+    }
+
+    function setFontPickerOpen(open) {
+      if (!els.fontPickerPanel || !els.btnFontPicker) return;
+      const next = Boolean(open);
+      els.fontPickerPanel.classList.toggle('is-hidden', !next);
+      els.btnFontPicker.setAttribute('aria-expanded', String(next));
+      els.btnFontPicker.classList.toggle('is-active', next);
+    }
+
+    applyCountdownFont(loadSavedFont(), false);
+
+    if (els.btnFontPicker && els.fontPickerPanel) {
+      els.btnFontPicker.addEventListener('click', function () {
+        const isClosed = els.fontPickerPanel.classList.contains('is-hidden');
+        setFontPickerOpen(isClosed);
+      });
+
+      els.fontOptions.forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          const nextFont = opt.getAttribute('data-font');
+          applyCountdownFont(nextFont, true);
+          setFontPickerOpen(false);
+        });
+      });
+    }
 
     function setFormHint(message, isWarn) {
       els.formHint.textContent = message;
@@ -115,6 +194,9 @@
     function setPhotoMode(active, syncNative) {
       const next = Boolean(active);
       isPhotoMode = next;
+      if (next) {
+        setFontPickerOpen(false);
+      }
       document.body.classList.toggle('is-photo-mode', next);
       if (els.btnExitFullscreen) {
         els.btnExitFullscreen.classList.toggle('is-hidden', !next);
@@ -170,18 +252,34 @@
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && isPhotoMode) {
-        setPhotoMode(false, true);
+      if (e.key === 'Escape') {
+        setFontPickerOpen(false);
+        if (isPhotoMode) {
+          setPhotoMode(false, true);
+        }
       }
     });
 
+    // 防 iframe 点击劫持兜底保护
+    if (isEmbedded) {
+      defaultHint = '检测到页面处于嵌套框架中，为防劫持已禁用发送功能';
+      els.formHint.textContent = defaultHint;
+      els.formHint.classList.add('is-warn');
+      if (els.btnSend) els.btnSend.disabled = true;
+      if (els.danmakuInput) els.danmakuInput.disabled = true;
+      els.wishChips.forEach(function (chip) {
+        chip.disabled = true;
+      });
+    }
+
     // 发送自定义弹幕
     async function handleSubmitWish(text, clearInput) {
-      if (isSubmitting) return;
+      if (isEmbedded || isSubmitting) return;
       isSubmitting = true;
       els.btnSend.disabled = true;
+      const hpValue = els.danmakuHp ? els.danmakuHp.value : '';
       try {
-        const res = await danmaku.submit(text);
+        const res = await danmaku.submit(text, hpValue);
         if (res.ok) {
           if (clearInput) {
             els.danmakuInput.value = '';
@@ -192,7 +290,7 @@
         }
       } finally {
         isSubmitting = false;
-        els.btnSend.disabled = false;
+        els.btnSend.disabled = isEmbedded;
       }
     }
 
@@ -209,9 +307,12 @@
       });
     });
 
-    // 点击夜空任意空白处放一朵烟花
+    // 点击面板外自动收起字体选择器；点击夜空空白处放一朵烟花
     document.addEventListener('click', function (e) {
-      if (e.target.closest('button, input, form, a, .wish-dock, .top-bar')) {
+      if (!e.target.closest('.font-picker-wrap')) {
+        setFontPickerOpen(false);
+      }
+      if (e.target.closest('button, input, form, a, .wish-dock, .top-bar, .font-picker-wrap, .font-picker-panel')) {
         return;
       }
       sky.launchAt(e.clientX, e.clientY);

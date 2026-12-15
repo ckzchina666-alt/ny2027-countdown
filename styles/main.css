@@ -1,3 +1,43 @@
+@font-face {
+  font-family: "NY-Cinzel";
+  src: url("../fonts/cinzel-decorative-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "NY-Monoton";
+  src: url("../fonts/monoton-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "NY-BungeeShade";
+  src: url("../fonts/bungee-shade-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "NY-Orbitron";
+  src: url("../fonts/orbitron-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "NY-Silkscreen";
+  src: url("../fonts/silkscreen-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg-deep: #07080d;
   --bg-elevated: #0d111c;
@@ -160,6 +200,8 @@ body {
 
 /* 顶部极简栏 */
 .top-bar {
+  position: relative;
+  z-index: 15;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -189,6 +231,77 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.font-picker-wrap {
+  position: relative;
+}
+
+.font-picker-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 30;
+  width: min(304px, calc(100vw - 24px));
+  padding: 10px;
+  border-radius: 18px;
+  background: rgba(13, 17, 28, 0.9);
+  border: 1px solid rgba(232, 237, 245, 0.16);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.font-option {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(232, 237, 245, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--moonlight);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.14s ease;
+}
+
+.font-option:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(232, 237, 245, 0.25);
+}
+
+.font-option:active {
+  transform: scale(0.97);
+}
+
+.font-option.is-selected {
+  background: rgba(230, 207, 168, 0.13);
+  border-color: rgba(230, 207, 168, 0.72);
+  box-shadow: 0 0 16px rgba(230, 207, 168, 0.16);
+}
+
+.font-option__preview {
+  display: inline-block;
+  font-size: 24px;
+  line-height: 1.15;
+  padding-inline: 0.1em;
+}
+
+.font-option__name {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.font-option.is-selected .font-option__name {
+  color: var(--champagne);
 }
 
 .glass-pill {
@@ -293,16 +406,20 @@ body {
 }
 
 .time-value {
-  font-size: clamp(44px, 9.5vw, 108px);
+  display: inline-block;
+  min-width: 2.2ch;
+  padding-inline: 0.08em;
+  text-align: center;
+  font-size: calc(clamp(44px, 9.5vw, 108px) * var(--font-scale, 1));
   font-weight: 200;
-  line-height: 1;
+  line-height: 1.04;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   background: linear-gradient(180deg, #ffffff 15%, #cfd8e8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  text-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+  filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.42));
   transition: transform 0.25s ease, filter 0.25s ease;
 }
 
@@ -310,7 +427,7 @@ body {
   background: linear-gradient(180deg, #fff8eb 10%, var(--champagne) 100%);
   -webkit-background-clip: text;
   background-clip: text;
-  filter: drop-shadow(0 0 18px rgba(230, 207, 168, 0.38));
+  filter: drop-shadow(0 0 18px rgba(230, 207, 168, 0.45));
   animation: finalPulse 1s ease-in-out infinite;
 }
 
@@ -363,9 +480,11 @@ body {
 }
 
 .celebration-year {
-  font-size: clamp(64px, 14vw, 140px);
+  display: inline-block;
+  padding-inline: 0.1em;
+  font-size: calc(clamp(64px, 14vw, 140px) * var(--font-scale, 1));
   font-weight: 200;
-  line-height: 0.95;
+  line-height: 1.02;
   letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
   background: linear-gradient(180deg, #fff9ee 10%, var(--champagne) 88%);
@@ -373,6 +492,190 @@ body {
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 0 28px rgba(230, 207, 168, 0.32));
+}
+
+/* 6 款倒计时艺术字体主题 */
+/* 1. 香槟雕版 (Cinzel Decorative) */
+body[data-countdown-font="art-deco"] {
+  --font-scale: 1;
+}
+
+body[data-countdown-font="art-deco"] .time-value,
+body[data-countdown-font="art-deco"] .time-colon,
+body[data-countdown-font="art-deco"] .celebration-year,
+.font-preview--art-deco {
+  font-family: "NY-Cinzel", Georgia, serif;
+  font-weight: 700;
+}
+
+body[data-countdown-font="art-deco"] .time-value,
+.font-preview--art-deco {
+  letter-spacing: 0.03em;
+  background: linear-gradient(180deg, #fffcf5 8%, #edd8b3 54%, #c6a164 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(230, 207, 168, 0.34));
+}
+
+body[data-countdown-font="art-deco"] .celebration-year {
+  letter-spacing: 0.06em;
+  background: linear-gradient(180deg, #fffdf8 8%, #f0dbb6 56%, #c6a164 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 28px rgba(230, 207, 168, 0.42));
+}
+
+/* 2. 鎏金霓线 (Monoton) */
+body[data-countdown-font="neon-lines"] {
+  --font-scale: 0.86;
+}
+
+body[data-countdown-font="neon-lines"] .time-value,
+body[data-countdown-font="neon-lines"] .time-colon,
+body[data-countdown-font="neon-lines"] .celebration-year,
+.font-preview--neon-lines {
+  font-family: "NY-Monoton", var(--font-sans);
+  font-weight: 400;
+}
+
+body[data-countdown-font="neon-lines"] .time-value {
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, #fff7e2 0%, #f1d49c 55%, #d4a85c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 16px rgba(241, 212, 156, 0.42));
+}
+
+body[data-countdown-font="neon-lines"] .celebration-year {
+  letter-spacing: 0.06em;
+  filter: drop-shadow(0 0 24px rgba(241, 212, 156, 0.48));
+}
+
+.font-preview--neon-lines {
+  background: linear-gradient(180deg, #fff7e2 0%, #f1d49c 60%, #d4a85c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgba(241, 212, 156, 0.4));
+}
+
+/* 3. 立体影雕 (Bungee Shade) */
+body[data-countdown-font="shadow-3d"] {
+  --font-scale: 0.82;
+}
+
+body[data-countdown-font="shadow-3d"] .time-value,
+body[data-countdown-font="shadow-3d"] .time-colon,
+body[data-countdown-font="shadow-3d"] .celebration-year,
+.font-preview--shadow-3d {
+  font-family: "NY-BungeeShade", var(--font-sans);
+  font-weight: 400;
+}
+
+body[data-countdown-font="shadow-3d"] .time-value {
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #ffffff 10%, #f4dfc0 62%, #d8b57c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 8px 22px rgba(230, 207, 168, 0.28));
+}
+
+body[data-countdown-font="shadow-3d"] .celebration-year {
+  letter-spacing: 0.04em;
+  filter: drop-shadow(0 8px 26px rgba(230, 207, 168, 0.36));
+}
+
+.font-preview--shadow-3d {
+  background: linear-gradient(180deg, #ffffff 12%, #f4dfc0 65%, #d8b57c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 4. 赛博光轨 (Orbitron) */
+body[data-countdown-font="cyber-glow"] {
+  --font-scale: 0.94;
+}
+
+body[data-countdown-font="cyber-glow"] .time-value,
+body[data-countdown-font="cyber-glow"] .time-colon,
+body[data-countdown-font="cyber-glow"] .celebration-year,
+.font-preview--cyber-glow {
+  font-family: "NY-Orbitron", var(--font-sans);
+  font-weight: 600;
+}
+
+body[data-countdown-font="cyber-glow"] .time-value,
+.font-preview--cyber-glow {
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, #ffffff 12%, #b9e2ff 58%, #e6cfa8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(132, 205, 255, 0.44));
+}
+
+body[data-countdown-font="cyber-glow"] .time-colon {
+  color: rgba(162, 217, 255, 0.56);
+}
+
+body[data-countdown-font="cyber-glow"] .celebration-year {
+  letter-spacing: 0.07em;
+  background: linear-gradient(180deg, #ffffff 10%, #bfe6ff 55%, #f0d7a7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 26px rgba(132, 205, 255, 0.5));
+}
+
+/* 5. 复古像素 (Silkscreen) */
+body[data-countdown-font="retro-pixel"] {
+  --font-scale: 0.84;
+}
+
+body[data-countdown-font="retro-pixel"] .time-value,
+body[data-countdown-font="retro-pixel"] .time-colon,
+body[data-countdown-font="retro-pixel"] .celebration-year,
+.font-preview--retro-pixel {
+  font-family: "NY-Silkscreen", monospace;
+  font-weight: 400;
+}
+
+body[data-countdown-font="retro-pixel"] .time-value {
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #fff6dd 12%, #ffd78e 65%, #e5aa57 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 14px rgba(255, 212, 130, 0.42));
+}
+
+body[data-countdown-font="retro-pixel"] .celebration-year {
+  letter-spacing: 0.05em;
+  filter: drop-shadow(0 0 22px rgba(255, 212, 130, 0.46));
+}
+
+.font-preview--retro-pixel {
+  background: linear-gradient(180deg, #fff6dd 12%, #ffd78e 65%, #e5aa57 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 6. 星芒极简 (系统极细无衬线) */
+body[data-countdown-font="minimal-sans"] {
+  --font-scale: 1;
+}
+
+.font-preview--minimal-sans {
+  font-family: var(--font-sans);
+  font-weight: 200;
+  background: linear-gradient(180deg, #ffffff 15%, #cfd8e8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .celebration-title {
@@ -449,9 +752,19 @@ body {
 }
 
 .wish-form {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .wish-input-wrap {
@@ -533,6 +846,11 @@ body {
 
 /* 手机端微信浏览器响应式微调 */
 @media (max-width: 640px) {
+  .top-bar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
   .brand-badge {
     font-size: 10px;
     letter-spacing: 0.1em;
@@ -540,28 +858,38 @@ body {
   }
 
   .top-actions {
-    gap: 6px;
+    gap: 5px;
+    margin-left: auto;
+  }
+
+  .font-picker-wrap {
+    position: static;
+  }
+
+  .font-picker-panel {
+    right: 0;
+    width: min(304px, 100%);
   }
 
   .glass-pill {
     font-size: 11px;
-    padding: 6px 10px;
+    padding: 6px 9px;
   }
 
   .countdown-grid {
-    gap: 6px;
+    gap: 4px;
   }
 
   .time-unit {
-    min-width: 58px;
+    min-width: 52px;
   }
 
   .time-value {
-    font-size: clamp(38px, 12vw, 56px);
+    font-size: calc(clamp(34px, 10.5vw, 54px) * var(--font-scale, 1));
   }
 
   .time-colon {
-    font-size: clamp(24px, 7.5vw, 36px);
+    font-size: clamp(22px, 6.8vw, 34px);
   }
 
   .quick-wishes {
@@ -596,7 +924,7 @@ body {
   }
 
   .time-value {
-    font-size: clamp(36px, 12vh, 64px);
+    font-size: calc(clamp(34px, 11.5vh, 62px) * var(--font-scale, 1));
   }
 
   .time-colon {
@@ -614,6 +942,7 @@ body.is-photo-mode {
 }
 
 body.is-photo-mode .top-bar,
+body.is-photo-mode .font-picker-panel,
 body.is-photo-mode .wish-dock,
 body.is-photo-mode .countdown-sub {
   display: none;
@@ -631,7 +960,7 @@ body.is-photo-mode .hero {
 }
 
 body.is-photo-mode .time-value {
-  font-size: clamp(52px, 13vw, 136px);
+  font-size: calc(clamp(50px, 12.5vw, 134px) * var(--font-scale, 1));
 }
 
 body.is-photo-mode .time-colon {
@@ -639,7 +968,7 @@ body.is-photo-mode .time-colon {
 }
 
 body.is-photo-mode .celebration-year {
-  font-size: clamp(76px, 16vw, 160px);
+  font-size: calc(clamp(74px, 15.5vw, 158px) * var(--font-scale, 1));
 }
 
 .exit-fullscreen-btn {

@@ -5,7 +5,62 @@
 
   const MAX_LENGTH = 36;
   const COOLDOWN_MS = 5000;
-  const BLOCKED_WORDS = ['傻逼', '操你', '妈逼', '草泥马', '滚蛋'];
+  const INVISIBLE_CHAR_RE = /[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g;
+  const HTML_SCRIPT_RE = /<[^>]*>|<script|javascript:|vbscript:|data:text\/html|on[a-z]+\s*=/i;
+  const URL_DOMAIN_RE =
+    /https?:\/\/|www\.|[a-z0-9-]+\.(?:com|cn|net|org|vip|top|xyz|cc|tv|me|app|io|icu|buzz|shop|site|club|live|fun|hk|tw)(?:[^a-z0-9]|$)|点(?:com|cn|net|org|vip|top|xyz|cc|tv|icu)/i;
+  const BLOCKED_WORDS = [
+    '傻逼',
+    '操你',
+    '妈逼',
+    '草泥马',
+    '滚蛋',
+    '色情',
+    '黄网',
+    '裸聊',
+    '约炮',
+    '博彩',
+    '菠菜',
+    '网赌',
+    '赌场',
+    '葡京',
+    '威尼斯人',
+    '加微',
+    '加v',
+    'v信',
+    'vx',
+    '微信号',
+    'qq群',
+    '刷单',
+    '代刷',
+    '兼职日结',
+    '成人视频',
+    '嫖娼',
+    '卖淫',
+    '迷药'
+  ];
+
+  function sanitizeInputText(raw) {
+    return String(raw || '')
+      .replace(INVISIBLE_CHAR_RE, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function toHalfWidthLower(text) {
+    let out = '';
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      if (code === 0x3000) {
+        out += ' ';
+      } else if (code >= 0xff01 && code <= 0xff5e) {
+        out += String.fromCharCode(code - 0xfee0);
+      } else {
+        out += text[i];
+      }
+    }
+    return out.toLowerCase();
+  }
 
   class DanmakuEngine {
     constructor(layerEl, store) {
@@ -91,9 +146,20 @@
       return earliestIdx;
     }
 
-    _containsBlockedWord(text) {
-      const lower = text.toLowerCase();
-      return BLOCKED_WORDS.some((word) => lower.includes(word));
+    _inspectContentRisk(text) {
+      const normalized = toHalfWidthLower(text);
+      const compact = normalized.replace(/[\s\-_*~|/\\·•]+/g, '');
+
+      if (HTML_SCRIPT_RE.test(normalized) || HTML_SCRIPT_RE.test(compact)) {
+        return '请勿包含网页标签或脚本内容';
+      }
+      if (URL_DOMAIN_RE.test(normalized) || URL_DOMAIN_RE.test(compact)) {
+        return '请勿在弹幕中发送网址或推广链接';
+      }
+      if (BLOCKED_WORDS.some((word) => normalized.includes(word) || compact.includes(word))) {
+        return '请发送友善温暖的新年祝福';
+      }
+      return null;
     }
 
     getRemainingCooldownMs() {
@@ -112,16 +178,17 @@
       }
     }
 
-    async submit(rawText) {
-      const text = String(rawText || '').trim().replace(/\s+/g, ' ');
+    async submit(rawText, honeypot) {
+      const text = sanitizeInputText(rawText);
       if (!text) {
         return { ok: false, reason: '请输入新年愿望后再发送' };
       }
       if (text.length > MAX_LENGTH) {
         return { ok: false, reason: `弹幕请控制在 ${MAX_LENGTH} 字以内` };
       }
-      if (this._containsBlockedWord(text)) {
-        return { ok: false, reason: '请发送友善温暖的新年祝福' };
+      const riskReason = this._inspectContentRisk(text);
+      if (riskReason) {
+        return { ok: false, reason: riskReason };
       }
 
       const remain = this.getRemainingCooldownMs();
@@ -130,7 +197,7 @@
         return { ok: false, reason: `发送太快啦，请 ${sec} 秒后再试` };
       }
 
-      const result = await this.store.add(text);
+      const result = await this.store.add(text, honeypot);
       if (!result || !result.ok) {
         return {
           ok: false,

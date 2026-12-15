@@ -206,7 +206,7 @@
       }
     }
 
-    async add(text) {
+    async add(text, website) {
       if (this.mode !== 'cloud') {
         const entry = this._saveLocalEntry(text);
         return { ok: true, entry: entry };
@@ -216,11 +216,18 @@
         const res = await global.fetch('/api/danmaku', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: text })
+          body: JSON.stringify({ text: text, website: website || '' })
         });
         const data = await res.json().catch(() => null);
 
-        if (res.status === 400 || res.status === 429) {
+        if (
+          res.status === 400 ||
+          res.status === 403 ||
+          res.status === 413 ||
+          res.status === 415 ||
+          res.status === 429 ||
+          (res.status === 503 && data && data.error === 'READONLY_MODE')
+        ) {
           return {
             ok: false,
             reason: (data && data.reason) || '发送失败，请稍后再试'

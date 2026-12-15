@@ -1,0 +1,9 @@
+These self-hosted font subsets (glyphs restricted to "0123456789:") are sourced from Google Fonts and licensed under the SIL Open Font License, Version 1.1 (OFL-1.1):
+
+- cinzel-decorative-700.woff2 : Cinzel Decorative (Weight 700) - Natanael Gama
+- monoton-400.woff2           : Monoton (Weight 400) - Vernon Adams
+- bungee-shade-400.woff2      : Bungee Shade (Weight 400) - David Jonathan Ross
+- orbitron-600.woff2          : Orbitron (Weight 600) - Matt McInerney
+- silkscreen-400.woff2        : Silkscreen (Weight 400) - Jason Kottke
+
+Full license text: https://scripts.sil.org/OFL
