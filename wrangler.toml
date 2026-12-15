@@ -2,9 +2,7 @@ name = "ny2027-countdown"
 compatibility_date = "2026-12-01"
 pages_build_output_dir = "."
 
-# 在 Cloudflare Pages 控制台 -> Settings -> Bindings 中绑定 D1 数据库，变量名填写为 DB
-# 如需本地使用 wrangler pages dev 联调，可取消下方注释并填入你的 database_id
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "ny2027-danmaku"
-# database_id = "<YOUR_D1_DATABASE_ID>"
+[[d1_databases]]
+binding = "DB"
+database_name = "ny2027-danmaku"
+database_id = "3e9fb8a1-05a0-4298-86c7-7d56a3dca125"
